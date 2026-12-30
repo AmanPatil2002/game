@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vesper GT — Original Sports Coupe · Three.js</title>
+<style>
+  :root{
+    --accent:#2f7bff; --accent2:#7db3ff; --panel:rgba(13,17,24,.78);
+    --panel-brd:rgba(255,255,255,.10); --txt:#e8edf4; --dim:#9aa7ba;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b0e13;color:var(--txt);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  #app{position:fixed;inset:0}
+  canvas{display:block}
+  .panel{background:var(--panel);border:1px solid var(--panel-brd);border-radius:16px;
+    backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+    box-shadow:0 18px 50px rgba(0,0,0,.45)}
+  #hud{position:absolute;top:16px;left:16px;width:300px;padding:16px 16px 12px;z-index:5}
+  #hud .kicker{font-size:10px;letter-spacing:.22em;color:var(--accent2);font-weight:700;text-transform:uppercase}
+  #hud h1{margin:4px 0 2px;font-size:24px;line-height:1.05;font-weight:800;letter-spacing:.01em}
+  #hud .sub{font-size:12px;color:var(--dim);margin:0 0 10px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .chip{font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--panel-brd);
+    background:rgba(255,255,255,.05);color:var(--txt);white-space:nowrap}
+  .chip b{color:var(--accent2);font-weight:700}
+  .secttl{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin:12px 0 7px;font-weight:700}
+  .row{display:flex;flex-wrap:wrap;gap:7px}
+  button{font:inherit;font-size:12.5px;font-weight:600;color:var(--txt);background:rgba(255,255,255,.06);
+    border:1px solid var(--panel-brd);border-radius:999px;padding:8px 13px;cursor:pointer;
+    transition:background .15s,border-color .15s,color .15s,transform .05s}
+  button:hover{background:rgba(255,255,255,.12)}
+  button:active{transform:translateY(1px)}
+  button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+  .sw{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid rgba(255,255,255,.25)}
+  .sw[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+  input[type=range]{width:100%;accent-color:var(--accent);height:22px}
+  .dl{display:flex;gap:7px;margin-top:12px}
+  .dl button{flex:1}
+  #cambar{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;z-index:5;
+    display:flex;gap:6px;padding:8px;max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}
+  #cambar::-webkit-scrollbar{display:none}
+  #cambar button{white-space:nowrap}
+  #hint{position:absolute;right:16px;bottom:16px;z-index:4;font-size:11px;color:var(--dim);
+    padding:8px 12px;border-radius:999px}
+  #stats{position:absolute;right:16px;top:16px;z-index:4;font-size:11px;color:var(--dim);
+    padding:8px 12px;border-radius:12px;text-align:right;line-height:1.5}
+  #stats b{color:var(--txt)}
+  #loader{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;gap:14px;
+    align-items:center;justify-content:center;background:#0b0e13;transition:opacity .6s}
+  #loader.done{opacity:0;pointer-events:none}
+  .spin{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.12);
+    border-top-color:var(--accent);animation:sp 0.9s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  #loadmsg{font-size:12px;color:var(--dim);letter-spacing:.06em}
+  @media (max-width:760px){
+    #hud{width:calc(100vw - 24px);top:12px;left:12px;padding:12px 14px 8px}
+    #hud h1{font-size:19px} .chips{display:none}
+    #stats{display:none} #hint{display:none}
+    #cambar{bottom:calc(10px + env(safe-area-inset-bottom))}
+  }
+</style>
+</head>
+<body>
+<div id="app" aria-label="Interactive 3D sports coupe"></div>
+
+<div id="loader"><div class="spin"></div><div id="loadmsg">Forging panels · weaving carbon · stitching leather…</div></div>
+
+<section id="hud" class="panel" aria-label="Car controls">
+  <div class="kicker">Original Design · No Badging</div>
+  <h1>VESPER&nbsp;GT</h1>
+  <p class="sub">Low, wide sports coupe · true-metre scale · separate hood, doors, wheels &amp; interior</p>
+  <div class="chips">
+    <span class="chip">L <b>4.61 m</b></span><span class="chip">W <b>1.92 m</b></span>
+    <span class="chip">H <b>1.17 m</b></span><span class="chip">Wheelbase <b>2.68 m</b></span>
+    <span class="chip">265/35 &amp; 295/30 <b>ZR20</b></span>
+  </div>
+
+  <div class="secttl">Paint — metallic clearcoat</div>
+  <div class="row" id="swatches" role="group" aria-label="Paint colour">
+    <button class="sw" data-color="0x0b55d9" style="background:#0b55d9" aria-pressed="true" title="Velocity Blue"></button>
+    <button class="sw" data-color="0xe85d04" style="background:#e85d04" aria-pressed="false" title="Solar Orange"></button>
+    <button class="sw" data-color="0x0a6c4f" style="background:#0a6c4f" aria-pressed="false" title="British Green"></button>
+    <button class="sw" data-color="0xb3122e" style="background:#b3122e" aria-pressed="false" title="Crimson"></button>
+    <button class="sw" data-color="0x3a3f46" style="background:#3a3f46" aria-pressed="false" title="Graphite"></button>
+    <button class="sw" data-color="0xdfe3e8" style="background:#dfe3e8" aria-pressed="false" title="Pearl White"></button>
+  </div>
+
+  <div class="secttl">Open &amp; motion</div>
+  <div class="row">
+    <button id="btnDoors" aria-pressed="false">Open doors</button>
+    <button id="btnHood" aria-pressed="false">Open hood</button>
+    <button id="btnSpin" aria-pressed="false">Roll wheels</button>
+    <button id="btnRotate" aria-pressed="false">Turntable</button>
+  </div>
+
+  <div class="secttl">Exploded view</div>
+  <input id="explode" type="range" min="0" max="100" value="0" aria-label="Exploded view amount">
+
+  <div class="dl">
+    <button id="btnGlb">Download .GLB</button>
+    <button id="btnShot">Snapshot</button>
+  </div>
+</section>
+
+<div id="stats" class="panel"><b>Three.js PBR</b><br><span id="statline">building…</span></div>
+<div id="hint" class="panel">Drag to orbit · Scroll to zoom · Right-drag to pan</div>
+
+<nav id="cambar" class="panel" aria-label="Camera views">
+  <button data-view="hero">Hero ¾</button>
+  <button data-view="front">Front</button>
+  <button data-view="side">Side</button>
+  <button data-view="rear">Rear ¾</button>
+  <button data-view="top">Top</button>
+  <button data-view="wheel">Wheel &amp; brake</button>
+  <button data-view="interior">Interior</button>
+</nav>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+} }
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
